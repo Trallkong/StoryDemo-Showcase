@@ -1,0 +1,31 @@
+# StoryDemo-Showcase License & Notice
+
+This repository is a **Technical Showcase** containing architecture documentation, visual media, and selected code samples from a private Godot 4.8 (.NET / C#) 3D narrative exploration project.
+
+## 1. Code Samples (`samples/`) — MIT License
+
+Copyright (c) 2026 Trallkong
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of the code samples under the `samples/` directory (the "Samples"), to deal
+in the Samples without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Samples, and to permit persons to whom the Samples is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Samples.
+
+THE SAMPLES ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SAMPLES OR THE USE OR OTHER DEALINGS IN THE
+SAMPLES.
+
+## 2. Visual Media (`media/`), Documentation (`docs/`), and Private Project Assets
+
+All visual media under `media/` (screenshots, GIFs, character/environment renders) and the full private game source code, scenes, 3D models, textures, and audio assets (not included in this repository) remain **All Rights Reserved** by Trallkong.
+
+Documentation under `docs/` may be read and referenced for educational and technical evaluation purposes; redistribution of the complete visual assets or re-publication of the documentation as your own work is not permitted without explicit permission.
