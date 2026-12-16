@@ -89,6 +89,16 @@ flowchart TB
 
 ---
 
+## Gameplay · Enemy navigation and interaction feedback
+
+[@jiangjieshi103](https://github.com/jiangjieshi103) contributed enemy behavior and navigation integration, the layered 2D portrait and world pickup feedback.
+
+**Why does an enemy turn back when the player is only 12 metres away?** The detection area travels with the agent. The pursuit boundary stays at its spawn. The two distances govern different decisions.
+
+[Diagram and case studies](./docs/gameplay/README_EN.md) · [C# decisions](./samples/gameplay/Decisions.cs) · [22 executable checks](./samples/gameplay/Program.cs)
+
+---
+
 ## Technical Documentation (`docs/`)
 
 > Note: Detailed engineering design docs in `docs/` are written in Chinese and follow a consistent structure: *Implementation Principles -> Issues Encountered & Fixes -> Limitations & Next Steps*.

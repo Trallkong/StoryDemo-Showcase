@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="426" viewBox="0 0 1120 426" role="img" aria-labelledby="title desc">
+  <title id="title">Follow or return? Two distances answer different questions.</title>
+  <desc id="desc">On the left a player 13 metres from the patrol enters the trigger. On the right the player is closer to the agent, but 32 metres from home, and the agent must return.</desc>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#28465A" stroke-width="1"/></pattern>
+  </defs>
+  <rect width="1120" height="426" rx="16" fill="#102536"/>
+  <path d="M560 24V374 M28 374H1092" stroke="#345568"/>
+  <g font-family="Arial, sans-serif" font-size="18" fill="#F2F8FA">
+    <g transform="translate(0 0)">
+      <text x="28" y="38" font-size="21" font-weight="bold" fill="#6DE2CB">01   FOLLOW</text>
+      <text x="530" y="38" text-anchor="end">Player to home: 18 m</text>
+      <rect x="28" y="58" width="504" height="304" rx="8" fill="url(#grid)"/>
+      <circle cx="264" cy="210" r="144" fill="#20473F" fill-opacity=".45" stroke="#65D4BD" stroke-width="2.4" stroke-dasharray="7 6"/>
+      <circle cx="288" cy="210" r="72" fill="#D88934" fill-opacity=".18" stroke="#FFBF75" stroke-width="2"/>
+      <path d="M288 198V176H350.4V198" fill="none" stroke="#D6E6F1" stroke-width="1.6"/>
+      <rect x="293.2" y="148" width="52" height="24" rx="5" fill="#102536"/>
+      <text x="319.2" y="166" text-anchor="middle" font-weight="bold">13 m</text>
+      <rect x="28" y="157" width="14" height="14" rx="2" fill="#65D4BD"/>
+      <text x="51" y="170" fill="#BBF3E8">Home</text>
+      <circle cx="35" cy="210" r="8" fill="#FFBF75"/>
+      <text x="51" y="216" fill="#FFCD99">Agent</text>
+      <path d="M35 246l10 10-10 10-10-10Z" fill="#F3FBFF"/>
+      <text x="51" y="262">Player</text>
+      <rect x="257" y="203" width="14" height="14" rx="2" fill="#65D4BD" stroke="#102536" stroke-width="2"/>
+      <circle cx="288" cy="210" r="8" fill="#FFBF75" stroke="#102536" stroke-width="2"/>
+      <path d="M350.4 200l10 10-10 10-10-10Z" fill="#F3FBFF" stroke="#102536" stroke-width="2"/>
+      <path d="M301 210H333m-8-6 8 6-8 6" stroke="#6DE2CB" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+    <g transform="translate(560 0)">
+      <text x="28" y="38" font-size="21" font-weight="bold" fill="#FFBE76">02   RETURN</text>
+      <text x="530" y="38" text-anchor="end">Player to home: 32 m</text>
+      <rect x="28" y="58" width="504" height="304" rx="8" fill="url(#grid)"/>
+      <circle cx="264" cy="210" r="144" fill="#20473F" fill-opacity=".45" stroke="#65D4BD" stroke-width="2.4" stroke-dasharray="7 6"/>
+      <circle cx="360" cy="210" r="72" fill="#D88934" fill-opacity=".18" stroke="#FFBF75" stroke-width="2"/>
+      <path d="M360 198V176H417.6V198" fill="none" stroke="#D6E6F1" stroke-width="1.6"/>
+      <rect x="362.8" y="148" width="52" height="24" rx="5" fill="#102536"/>
+      <text x="388.8" y="166" text-anchor="middle" font-weight="bold">12 m</text>
+      <rect x="28" y="157" width="14" height="14" rx="2" fill="#65D4BD"/>
+      <text x="51" y="170" fill="#BBF3E8">Home</text>
+      <circle cx="35" cy="210" r="8" fill="#FFBF75"/>
+      <text x="51" y="216" fill="#FFCD99">Agent</text>
+      <path d="M35 246l10 10-10 10-10-10Z" fill="#F3FBFF"/>
+      <text x="51" y="262">Player</text>
+      <rect x="257" y="203" width="14" height="14" rx="2" fill="#65D4BD" stroke="#102536" stroke-width="2"/>
+      <circle cx="360" cy="210" r="8" fill="#FFBF75" stroke="#102536" stroke-width="2"/>
+      <path d="M417.6 200l10 10-10 10-10-10Z" fill="#F3FBFF" stroke="#102536" stroke-width="2"/>
+      <path d="M346 210H281m9-6-9 6 9 6" stroke="#FFBE76" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+    <path d="M168 400H218" stroke="#65D4BD" stroke-width="3" stroke-dasharray="7 5"/>
+    <text x="231" y="406">30 m · fixed home boundary</text>
+    <path d="M616 400H666" stroke="#FFBF75" stroke-width="3"/>
+    <text x="679" y="406">15 m · moving detection area</text>
+  </g>
+</svg>

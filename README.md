@@ -89,6 +89,16 @@ flowchart TB
 
 ---
 
+## 玩法开发 · 敌人导航与交互反馈
+
+[@jiangjieshi103](https://github.com/jiangjieshi103) 负责敌人行为与导航整合、分层 2D 头像和场景拾取反馈。
+
+**玩家离敌人只有 12 米，为什么敌人会转身返回？** 检测区跟着敌人移动，活动范围固定在出生点。两者的区别决定了什么时候开始追逐，以及什么时候必须折返。
+
+[查看设计图与案例](./docs/gameplay/README.md) · [C# 决策样例](./samples/gameplay/Decisions.cs) · [22 项可运行检查](./samples/gameplay/Program.cs)
+
+---
+
 ## 技术设计文档索引（`docs/`）
 
 > 所有设计文档均按「实现原理与方法 / 遇到的问题与解决方法 / 不足与期望」结构编写。

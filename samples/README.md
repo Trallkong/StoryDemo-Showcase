@@ -7,6 +7,8 @@
 
 | 目录 / 文件 | 技术重点 | 对应设计文档 |
 | :--- | :--- | :--- |
+| **Gameplay 玩法与交互** | | |
+| [`gameplay/Decisions.cs`](./gameplay/Decisions.cs) · [`Program.cs`](./gameplay/Program.cs) | 追逐与归位、部分拾取、22 项独立检查（.NET 10） | [敌人导航与交互反馈](../docs/gameplay/README.md) · [English](../docs/gameplay/README_EN.md) |
 | **Shaders 着色器** | | |
 | [`shaders/hair_strand.gdshader`](./shaders/hair_strand.gdshader) | 双波瓣 Kajiya-Kay 各向异性发丝高光、数据图切线扰动、背面散射与顶点微飘动/风弯 | [Aila 写实发丝与物理系统](../docs/aila_hair_system.md) |
 | [`shaders/anime_cel_toon.gdshader`](./shaders/anime_cel_toon.gdshader) | 卡通三阶/平滑过渡阴影、边缘光及多光源亮度余量软限幅（防止过曝） | [Aila 卡通肤色渲染与精修](../docs/aila_toon_and_head_polish.md) |
