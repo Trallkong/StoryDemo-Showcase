@@ -24,11 +24,14 @@
 
 ## 实机效果展示
 
-### 1. 角色渲染与写实发丝物理（Aila）
+### 1. 角色渲染、头发物理与战术动作表现（Aila）
 
-新版造型头发与升级后的双层物理系统实机展示：双向阵风吹拂、慢跑/冲刺切换下的空气阻力与步态律动、零穿入碰撞体与外部单调相位发梢微颤，同时配合 Face SDF 阴影与眨眼控制（详见 [Aila 头发物理系统设计与调优文档](./docs/aila_hair_physics.md) 与 [Aila 写实发丝与物理系统设计文档](./docs/aila_hair_system.md)）：
+基于最新 1080p 实机渲染管线录制，展示更新后的角色材质表现、双层头发物理以及战术步枪射击与换弹动画（详见 [Aila 头发物理系统设计与调优文档](./docs/aila_hair_physics.md) 与 [Aila 写实发丝与物理系统设计文档](./docs/aila_hair_system.md)）：
 
-<img src="./media/aila_hair_show.gif" width="540" alt="Aila 新版头发物理飘动与奔跑惯性实机展示" />
+| 新版造型与双层头发物理 | 战术步枪射击与换弹表现 |
+| :---: | :---: |
+| <img src="./media/aila_hair_show.gif" width="440" alt="Aila 新版头发物理飘动与奔跑惯性实机展示" /> | <img src="./media/aila_combat_show.gif" width="440" alt="Aila 战术步枪射击与换弹实机展示" /> |
+| 更新后肤色/面部质感、双向阵风吹拂、慢跑/冲刺空气阻力与步态律动、Face SDF 与眨眼 | 双点握持解算、连射枪口火光/曳光弹/抛壳与烟雾 VFX、退匣换弹拉栓动作及侧风发丝/配饰物理 |
 
 ### 2. 场景光照、地形与角色实机表现
 

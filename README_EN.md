@@ -24,11 +24,14 @@
 
 ## Visual Showcase
 
-### 1. Stylized Character & Anisotropic Hair Physics (Aila)
+### 1. Stylized Character, Hair Physics & Tactical Combat (Aila)
 
-Real-time showcase of the updated sculpted hair and two-tier physics system: bi-directional wind gusts, aerodynamic drag and stride-cadence sway across jog/sprint transitions, zero-penetration colliders, and monotonic-phase tip micro-flutter, paired with Face SDF lighting and eye blinking — see [`docs/aila_hair_physics.md`](./docs/aila_hair_physics.md) and [`docs/aila_hair_system.md`](./docs/aila_hair_system.md):
+Captured from the latest 1080p real-time showcase render, featuring updated character textures, two-tier hair physics, and tactical rifle firing/reload sequences — see [`docs/aila_hair_physics.md`](./docs/aila_hair_physics.md) and [`docs/aila_hair_system.md`](./docs/aila_hair_system.md):
 
-<img src="./media/aila_hair_show.gif" width="540" alt="Aila updated hair physics flutter and sprint inertia showcase" />
+| Updated Look & Two-Tier Hair Physics | Tactical Rifle Firing & Reload |
+| :---: | :---: |
+| <img src="./media/aila_hair_show.gif" width="440" alt="Aila updated hair physics flutter and sprint inertia showcase" /> | <img src="./media/aila_combat_show.gif" width="440" alt="Aila tactical rifle firing and reload showcase" /> |
+| Updated skin/face shading, bi-directional wind gusts, jog/sprint drag & stride sway, Face SDF & blinking | Two-point grip solver, burst muzzle flash/tracers/brass shells/smoke VFX, mag swap & bolt rack, plus crosswind hair/strap physics |
 
 ### 2. Baked Lighting, Terrain & In-Engine Character Renders
 
