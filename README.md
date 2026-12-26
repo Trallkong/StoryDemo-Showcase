@@ -13,8 +13,8 @@
 | 维度 | 选型与核心方案 |
 | :--- | :--- |
 | **引擎与物理** | Godot 4.8-beta5 (.NET 10 / C# + GDScript)，Jolt Physics |
-| **角色与发丝渲染** | 自定义 `GDShader`：双波瓣 Kajiya-Kay 各向异性发丝高光、多光源余量软限幅 Cel 卡通肤色、反面外扩描边 |
-| **角色物理与动画** | `SpringBoneSimulator3D`（9 条弹簧链 + 解剖学碰撞体）+ 顶点微飘动双层物理；程序化双骨骼 IK 环顾状态机 |
+| **角色与发丝渲染** | 自定义 `GDShader`：双波瓣 Kajiya-Kay 各向异性发丝高光、支持 Face SDF 与可选 NPR+PBR 混合贴图的多光源余量软限幅 Cel 卡通着色、反面外扩描边 |
+| **角色物理与动画** | `SpringBoneSimulator3D`（9 条发束链 + 4 条配饰链 + 6 个解剖学碰撞体，双时间常数带通惯性与 Godot 4.8 启动/Issue #125026 规避）+ 单调相位顶点微飘动双层物理；程序化双骨骼 IK 环顾状态机 |
 | **相机系统** | 基于 `PhantomCamera3D` 扩展《生化危机》风格越肩视角（OTS）：防穿墙射线回缩、右键拉近瞄准与左右换肩 |
 | **软件架构** | 严格解耦的纯 C# 领域层（`VitalsModel` / `Inventory`）、事件驱动 HUD 与跨版本快照边界 |
 | **大世界与环境** | `Terrain3D`、`Sky3D`、`LightmapGI` 烘焙光照、异步线程 Chunk 流式加载与 32×32 空间分块碰撞体对象池 |
@@ -26,9 +26,9 @@
 
 ### 1. 角色渲染与写实发丝物理（Aila）
 
-通过离线 Blender Python 脚本程序化生成 2048px 四列分层发丝图集、切线空间圆柱法线图与 360° 贴合头皮遮罩，结合 Godot 端双波瓣 Kajiya-Kay 各向异性着色器与「骨骼弹簧 + 顶点微飘动」双层物理系统（详见 [Aila 写实发丝与物理系统设计文档](./docs/aila_hair_system.md)）：
+新版造型头发与升级后的双层物理系统实机展示：双向阵风吹拂、慢跑/冲刺切换下的空气阻力与步态律动、零穿入碰撞体与外部单调相位发梢微颤，同时配合 Face SDF 阴影与眨眼控制（详见 [Aila 头发物理系统设计与调优文档](./docs/aila_hair_physics.md) 与 [Aila 写实发丝与物理系统设计文档](./docs/aila_hair_system.md)）：
 
-<img src="./media/aila_hair_show.gif" width="520" alt="Aila 头发物理与各向异性高光实机展示" />
+<img src="./media/aila_hair_show.gif" width="540" alt="Aila 新版头发物理飘动与奔跑惯性实机展示" />
 
 ### 2. 场景光照、地形与角色实机表现
 
@@ -49,12 +49,12 @@
 ```mermaid
 flowchart TB
     subgraph Rendering["渲染与着色层 (GDShader)"]
-        S1["hair_strand.gdshader<br/>双波瓣 Kajiya-Kay + 顶点微飘动"]
-        S2["anime_cel_toon.gdshader<br/>Cel 色阶 + 多光源余量软限幅"]
+        S1["hair_strand.gdshader<br/>双波瓣 Kajiya-Kay + 单调相位微颤"]
+        S2["anime_cel_toon.gdshader<br/>Cel 色阶 + Face SDF / NPR+PBR 混合"]
     end
 
     subgraph Character["角色物理与越肩相机 (GDScript + PhantomCamera3D)"]
-        C1["spring_bone_simulator_3d.gd<br/>9 条弹簧链 + 风场/阻力 + 着色器参数同步"]
+        C1["spring_bone_simulator_3d.gd<br/>9 发束 + 4 配饰链 + 六分量平滑外力"]
         C2["ots_camera_excerpt.gd<br/>相机空间偏移 + 防穿墙射线 + 瞄准/换肩"]
     end
 
@@ -76,10 +76,10 @@ flowchart TB
 ### 核心亮点摘要
 
 1. **双层发丝物理与各向异性渲染**
-   - 物理层由 9 条 `SpringBoneSimulator3D` 弹簧链与 3 个头/颈/衣领解剖学碰撞体构成，结合多波形风场、空气阻力与各链异步相位重力波纹，防止穿模与死板同步摆动。
-   - 着色器层将实时平滑速度与风矢量同步至 [`hair_strand.gdshader`](./samples/shaders/hair_strand.gdshader)，在顶点阶段叠加基于 `UV.y` 二次方权重与安全位移上限的发梢微飘动，片元与光照阶段实现双波瓣 Kajiya-Kay 高光及背面散射。
-2. **多光源 PBR 环境下的卡通肤色稳定方案**
-   - 针对卡通材质在强点光源与环境光叠加下易发白过曝的问题，在 [`anime_cel_toon.gdshader`](./samples/shaders/anime_cel_toon.gdshader) 中引入多光源累计亮度余量软限幅（`highlight_soft_clamp`），并在离线模型管线烘焙脸部椭球平滑法线。
+   - 物理层由 9 条发束链（另扩展 4 条服饰/配饰链）与 6 个零穿入解剖学碰撞体构成；`spring_bone_simulator_3d.gd` 以 60 Hz 合成微风/阵风、稳态空气阻力/升力、双时间常数带通惯性、转向横摆与单调相位步态律动，并固定 `center_node = NodePath("..")`（规避 Godot Issue #125026）与延迟激活（规避 4.8 直接启动主场景 0° 冻结）。
+   - 着色器层将平滑外力与 CPU 单调积分相位 `hair_flutter_phase` 同步至 [`hair_strand.gdshader`](./samples/shaders/hair_strand.gdshader)，在顶点阶段使用局部坐标与 `0.026 m` 硬限幅消除变速相位跳变，片元与光照阶段实现双波瓣 Kajiya-Kay 高光及背面散射。
+2. **多光源 PBR 环境下的卡通肤色稳定与 NPR+PBR 混合方案**
+   - 在 [`anime_cel_toon.gdshader`](./samples/shaders/anime_cel_toon.gdshader) 中通过多光源累计亮度余量软限幅（`highlight_soft_clamp`）防止强点光源过曝，并新增可选 Face SDF 脸部阴影、法线/ORM 贴图、MatCap 与卡通高光支持（头朝向由 `spring_bone_simulator_3d.gd` 每物理帧同步）。
 3. **《生化危机》风格越肩视角（OTS）防穿墙**
    - 在通用相机控制器中以相机右向量动态计算横向偏移，每帧从角色脊柱向肩侧发射物理射线，遇墙时按 `2x` 速率平滑向内收缩，避免肩侧贴墙穿模或镜头突跳；支持右键拉近瞄准与 `Q` 键左右换肩。
 4. **严格解耦的纯 C# 维生与背包领域底座**
@@ -105,6 +105,8 @@ flowchart TB
 
 | 文档 | 内容说明 |
 | :--- | :--- |
+| [Aila 头发物理系统设计与调优文档](./docs/aila_hair_physics.md) | 60 Hz 六分量外力合成、9 发束链零穿入碰撞体、Godot 4.8 直接启动冻结与 Issue #125026 排坑及实测基准 |
+| [3D 二次元角色头发建模规范（HAIR_MODELING_SPEC）](./docs/HAIR_MODELING_SPEC.md) | 分层实体发束造型、截面轮廓、UV/代理法线规范与自动化 QA 校验执行说明书 |
 | [Aila 写实发丝与物理系统设计文档](./docs/aila_hair_system.md) | 2048px 发丝图集生成、`BVHTree` 头皮帽、Kajiya-Kay 着色器与双层物理驱动排坑实录 |
 | [Aila 卡通肤色渲染、头颈衔接与前额发层精修文档](./docs/aila_toon_and_head_polish.md) | 多光源余量软限幅 Cel 着色器、脸部椭球平滑法线烘焙与仰视额头遮蔽修复 |
 | [Aila 挺拔待机站姿与长时间待机环顾动画系统文档](./docs/aila_idle_and_look_around.md) | 程序化双骨骼 IK 重构待机姿势、`quintic_smooth` 环顾动作与 `AnimationTree` 零延迟打断 |

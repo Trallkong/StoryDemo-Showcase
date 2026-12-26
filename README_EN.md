@@ -13,8 +13,8 @@
 | Area | Technology & Implementation |
 | :--- | :--- |
 | **Engine & Physics** | Godot 4.8-beta5 (.NET 10 / C# + GDScript), Jolt Physics |
-| **Character & Hair Rendering** | Custom `GDShader`: Dual-lobe Kajiya-Kay anisotropic hair highlights, soft-clamped multi-light anime cel shading, inverted-hull outlines |
-| **Hair Physics & Animation** | `SpringBoneSimulator3D` (9 spring chains + 3 anatomical colliders) + vertex micro-flutter; procedural 2-bone IK idle & look-around state machine |
+| **Character & Hair Rendering** | Custom `GDShader`: Dual-lobe Kajiya-Kay anisotropic hair highlights, soft-clamped multi-light anime cel shading with optional Face SDF & NPR+PBR hybrid maps, inverted-hull outlines |
+| **Hair Physics & Animation** | `SpringBoneSimulator3D` (9 hair chains + 4 accessory chains + 6 anatomical colliders, dual-time-constant band-pass inertia, Godot 4.8 boot & Issue #125026 fixes) + monotonic-phase vertex micro-flutter; procedural 2-bone IK idle & look-around state machine |
 | **Camera System** | Over-The-Shoulder (OTS) extension on `PhantomCamera3D`: camera-space lateral offset, anti-wall-clipping raycast, aim zoom & shoulder swap |
 | **Software Architecture** | Decoupled pure-C# domain models (`VitalsModel` / `Inventory`), event-driven HUDs, and versioned snapshot DTOs |
 | **World & Optimization** | `Terrain3D`, `Sky3D`, `LightmapGI` baked lighting, threaded async chunk streaming, and 32×32 spatial cell pooled trunk colliders |
@@ -26,9 +26,9 @@
 
 ### 1. Stylized Character & Anisotropic Hair Physics (Aila)
 
-Generated via an offline Blender Python pipeline producing a 2048px 4-column layered hair-strand atlas, tangent-space cylindrical normal maps, and a 360° `BVHTree`-fitted scalp cap, paired at runtime with a dual-lobe Kajiya-Kay `GDShader` and two-tier physics (`SpringBoneSimulator3D` + per-strand vertex micro-flutter) — see [`docs/aila_hair_system.md`](./docs/aila_hair_system.md):
+Real-time showcase of the updated sculpted hair and two-tier physics system: bi-directional wind gusts, aerodynamic drag and stride-cadence sway across jog/sprint transitions, zero-penetration colliders, and monotonic-phase tip micro-flutter, paired with Face SDF lighting and eye blinking — see [`docs/aila_hair_physics.md`](./docs/aila_hair_physics.md) and [`docs/aila_hair_system.md`](./docs/aila_hair_system.md):
 
-<img src="./media/aila_hair_show.gif" width="520" alt="Aila hair physics and anisotropic highlights showcase" />
+<img src="./media/aila_hair_show.gif" width="540" alt="Aila updated hair physics flutter and sprint inertia showcase" />
 
 ### 2. Baked Lighting, Terrain & In-Engine Character Renders
 
@@ -49,12 +49,12 @@ Generated via an offline Blender Python pipeline producing a 2048px 4-column lay
 ```mermaid
 flowchart TB
     subgraph Rendering["Rendering & Shaders (GDShader)"]
-        S1["hair_strand.gdshader<br/>Dual-lobe Kajiya-Kay + Vertex Flutter"]
-        S2["anime_cel_toon.gdshader<br/>Cel Ramp + Multi-light Headroom Clamp"]
+        S1["hair_strand.gdshader<br/>Dual-lobe Kajiya-Kay + Monotonic Flutter"]
+        S2["anime_cel_toon.gdshader<br/>Cel Ramp + Face SDF / NPR+PBR Hybrid"]
     end
 
     subgraph Character["Physics & OTS Camera (GDScript + PhantomCamera3D)"]
-        C1["spring_bone_simulator_3d.gd<br/>9 Spring Chains + Wind/Drag + Shader Sync"]
+        C1["spring_bone_simulator_3d.gd<br/>9 Hair + 4 Accessory Chains + 6-Force Synthesis"]
         C2["ots_camera_excerpt.gd<br/>Lateral Offset + Wall Raycast + Aim/Swap"]
     end
 
@@ -76,10 +76,10 @@ flowchart TB
 ### Key Engineering Highlights
 
 1. **Two-Tier Hair Physics & Kajiya-Kay Anisotropic Shading**
-   - Bone tier drives 9 `SpringBoneSimulator3D` chains against 3 anatomical colliders (head sphere, neck capsule, collar sphere) with multi-wave wind, aerodynamic drag, and per-chain phase-shifted gravity ripples.
-   - Shader tier syncs smoothed world velocity and wind forces into [`hair_strand.gdshader`](./samples/shaders/hair_strand.gdshader) for tip-weighted micro-flutter, dual-lobe shifted specular highlights, and backlit scatter.
-2. **Multi-Light Safe Anime Cel Shading**
-   - Prevents skin wash-out under stacked PBR lights via soft headroom clamping (`highlight_soft_clamp`) in [`anime_cel_toon.gdshader`](./samples/shaders/anime_cel_toon.gdshader) combined with offline ellipsoid-smoothed facial normals.
+   - Bone tier drives 9 hair chains (plus 4 clothing/accessory chains) against 6 zero-penetration anatomical colliders. `spring_bone_simulator_3d.gd` runs 60 Hz six-component force synthesis (breeze/gust, aerodynamic drag/lift, dual-time-constant band-pass inertia, yaw swirl, and monotonic stride sway/bounce), pins `center_node = NodePath("..")` (avoiding Godot Issue #125026), and defers activation to work around the Godot 4.8 direct-boot `0°` freeze bug.
+   - Shader tier syncs smoothed forces and a CPU-integrated `hair_flutter_phase` into [`hair_strand.gdshader`](./samples/shaders/hair_strand.gdshader) using local-space phase and a `0.026 m` hard clamp to eliminate speed-change jitter alongside dual-lobe Kajiya-Kay highlights and backlit scatter.
+2. **Multi-Light Safe Anime Cel Shading & NPR+PBR Hybrid Maps**
+   - Prevents skin wash-out under stacked PBR lights via soft headroom clamping (`highlight_soft_clamp`) in [`anime_cel_toon.gdshader`](./samples/shaders/anime_cel_toon.gdshader), extended with optional Face SDF shadow mapping (synced every physics tick), normal/ORM maps, matcap, and stylized toon specular.
 3. **Over-The-Shoulder (OTS) Camera with Anti-Wall-Clipping**
    - Dynamically offsets `PhantomCamera3D` along camera-right space, raycasting each physics frame from spine to shoulder and retracting at `2x` speed near walls to prevent clipping, while supporting right-click aim zoom and `Q` shoulder swapping.
 4. **Strictly Decoupled Pure-C# Vitals & Inventory Cores**
@@ -105,6 +105,8 @@ flowchart TB
 
 | Document | Topic |
 | :--- | :--- |
+| [Aila Hair Physics Tuning (`aila_hair_physics.md`)](./docs/aila_hair_physics.md) | 60 Hz 6-component force synthesis, zero-penetration colliders, Godot 4.8 boot & Issue #125026 fixes, and benchmarks |
+| [3D Anime Hair Modeling Spec (`HAIR_MODELING_SPEC.md`)](./docs/HAIR_MODELING_SPEC.md) | Layered solid-strand geometry, bevel profiles, UV/proxy-normal rules & automated QA protocol |
 | [Aila Hair System (`aila_hair_system.md`)](./docs/aila_hair_system.md) | Procedural 2048px hair atlas, `BVHTree` scalp cap, Kajiya-Kay shader & dual-layer physics |
 | [Toon Skin & Head Polish (`aila_toon_and_head_polish.md`)](./docs/aila_toon_and_head_polish.md) | Soft-clamped multi-light cel shader, ellipsoid facial normals & forehead coverage |
 | [Idle & Look-Around Animation (`aila_idle_and_look_around.md`)](./docs/aila_idle_and_look_around.md) | Procedural 2-bone IK posture fix, `quintic_smooth` look-around & instant interruption |

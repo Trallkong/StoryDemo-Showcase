@@ -38,10 +38,12 @@ uniform float rim_power : hint_range(1.0, 8.0) = 3.5;
 
 // Per-strand micro-flutter & wind bend (driven dynamically by SpringBoneSimulator3D)
 uniform bool enable_strand_physics = true;
-uniform vec3 hair_wind_world = vec3(0.14, 0.0, 0.10);
-uniform float hair_wind_bend : hint_range(0.0, 0.06) = 0.014;
-uniform float hair_flutter_strength : hint_range(0.0, 0.03) = 0.0045;
-uniform float hair_flutter_speed : hint_range(0.0, 15.0) = 3.2;
+uniform vec3 hair_wind_world = vec3(0.08, 0.0, 0.06);
+uniform float hair_wind_bend : hint_range(0.0, 0.06) = 0.015;
+uniform float hair_flutter_strength : hint_range(0.0, 0.03) = 0.0020;
+uniform float hair_flutter_speed : hint_range(0.0, 15.0) = 1.7;
+uniform float hair_flutter_phase = 0.0;
+uniform bool use_external_flutter_phase = false;
 
 varying vec3 v_hair_dir_world;
 
@@ -55,23 +57,23 @@ void vertex() {
 	// UV.y goes 0 (root) -> 1 (tip), so mesh BINORMAL points along the hair strand
 	v_hair_dir_world = (MODEL_MATRIX * vec4(BINORMAL, 0.0)).xyz;
 
-	if (enable_strand_physics && use_alpha_scissor) {
-		float tip_mask = smoothstep(0.22, 1.0, UV.y);
-		tip_mask *= tip_mask;
+	if (enable_strand_physics) {
+		float tip_mask = smoothstep(0.30, 1.0, UV.y);
+		tip_mask = pow(tip_mask, 1.5);
 
-		vec3 world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-		float phase = UV.x * 53.0 + dot(world_pos, vec3(2.1, 1.4, 2.1));
+		float phase = UV.x * 23.0 + dot(VERTEX, vec3(1.8, 1.2, 1.8));
+		float t_phase = use_external_flutter_phase ? hair_flutter_phase : (TIME * hair_flutter_speed);
 
-		float w1 = sin(TIME * hair_flutter_speed + phase);
-		float w2 = cos(TIME * hair_flutter_speed * 1.57 + phase * 1.33 + UV.y * 3.8);
+		float w1 = sin(t_phase + phase);
+		float w2 = cos(t_phase * 0.73 + phase * 1.17 + UV.y * 2.2);
 		vec3 flutter_local = TANGENT * (w1 * hair_flutter_strength)
 			+ NORMAL * ((0.25 + 0.75 * w2) * hair_flutter_strength * 0.55);
 
 		vec3 wind_local = inverse(mat3(MODEL_MATRIX)) * hair_wind_world;
 		vec3 offset = (wind_local * hair_wind_bend + flutter_local) * tip_mask;
 		float dlen = length(offset);
-		if (dlen > 0.024) {
-			offset *= 0.024 / dlen;
+		if (dlen > 0.026) {
+			offset *= 0.026 / dlen;
 		}
 		VERTEX += offset;
 	}
@@ -88,7 +90,7 @@ void fragment() {
 
 	float strand_ao = mix(1.0, data.g, ao_strength);
 	float fiber_var = mix(0.95, 1.05, data.b);
-	float root_to_tip = data.a;
+	float root_to_tip = use_alpha_scissor ? data.a : UV.y;
 	vec3 grad_tint = mix(root_tint.rgb, tip_tint.rgb, root_to_tip);
 
 	ALBEDO = tex.rgb * grad_tint * strand_ao * fiber_var;
@@ -104,7 +106,7 @@ void light() {
 	vec4 data = texture(data_texture, UV);
 	float shift_noise = (data.r - 0.5) * shift_noise_strength;
 	float strand_ao = mix(1.0, data.g, ao_strength);
-	float root_to_tip = data.a;
+	float root_to_tip = use_alpha_scissor ? data.a : UV.y;
 
 	// NORMAL is already camera-oriented for cull_disabled back faces
 	vec3 n = normalize(NORMAL);

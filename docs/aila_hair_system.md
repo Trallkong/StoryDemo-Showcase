@@ -82,21 +82,25 @@ flowchart LR
 
 ### 1.5 双层物理系统（骨骼弹簧 + 顶点微飘动）
 
+> 完整的外力合成模型、全部导出参数表、Godot 4.8 踩坑记录与实测基准详见专项文档：[`aila_hair_physics.md`](aila_hair_physics.md)。
+
 为兼顾发束大尺度甩动与单根碎发呼吸感，系统拆分为宏观与微观两层物理：
 
 1. **宏观发束层（`aila_skin.tscn` + `spring_bone_simulator_3d.gd`）**：
-   - 将 `SpringBoneSimulator3D` 设为 `influence = 0.92`、`center_from = 0`（`CENTER_FROM_WORLD_ORIGIN`），关闭原先锁死世界位移的局部节点中心模式；
-   - 为 9 条链分配梯度化物理参数（`end_bone_length = 0.055`，呆毛碰撞半径 `0.012`，其余发束 `0.014`）：
-     - `Ahoge`（呆毛）：刚度 `2.6` / 阻尼 `0.24` / 重力 `0.08`
-     - `Bangs`（刘海）：刚度 `4.2` / 阻尼 `0.48` / 重力 `0.12`
-     - `Front_L` / `Front_R`：刚度 `2.8` / 阻尼 `0.42` / 重力 `0.18`
-     - `Side_L` / `Side_R`：刚度 `2.2` / 阻尼 `0.38` / 重力 `0.22`
-     - `Back_L` / `Back_C` / `Back_R`：刚度 `1.6` / 阻尼 `0.34` / 重力 `0.28`
-   - 挂载 3 个贴合人体轮廓的碰撞体：`HeadCollider`（Sphere，绑定 `Head` 骨 `38`，`radius = 0.082`，偏移 `(0, 0.102, 0.004)`）、`NeckCollider`（Capsule，绑定 `Neck` 骨 `37`，`radius = 0.044`，`height = 0.11`，偏移 `(0, 0.035, 0)`）、`CollarCollider`（Sphere，绑定 `UpperChest` 骨 `17`，`radius = 0.092`，偏移 `(0, 0.092, -0.008)`）；
-   - `spring_bone_simulator_3d.gd` 在 `_physics_process` 计算角色世界速度与空气阻力（`air_drag_strength = 0.42`），结合环境微风（`wind_direction = (0.76, 0.04, 0.64)`、`ambient_wind_strength = 0.24`、`gust_strength = 0.16`、`max_external_force = 1.65`），按链相位错峰下发 `set_gravity_direction` 形成异步波浪起伏；当单帧位移超过 `1.5m`（`disp.length() > 1.5`）时自动调用瞬移复位避免骨骼拉断。
-2. **微观发梢层（`hair_strand.gdshader` 顶点着色器 + 全局着色器变量同步）**：
-   - 在 `_cache_hair_materials()` 显式锁定头皮关闭、发片开启 `enable_strand_physics`，并实时将风矢量、速度标量（`shader_flutter_base = 0.0038`、`shader_flutter_speed_base = 2.8`）传给材质；
-   - 顶点阶段仅对发梢权重生效：`tip_mask = pow(smoothstep(0.22, 1.0, UV.y), 2.0)`，基于 `UV.x * 53.0 + dot(world_pos, vec3(2.1, 1.4, 2.1))` 的低频相位沿 `TANGENT` / `NORMAL` 做柔和正弦微颤与世界风场弯曲，总偏移硬限幅在 `0.024m` 以内，彻底锁定发根不穿模。
+   - 将 `SpringBoneSimulator3D` 设为 `influence = 0.94`、`center_from = 1`（`CENTER_FROM_NODE`）、`center_node = NodePath("..")`（父级 `Skeleton3D` 自身），既规避 Godot Issue #125026 非骨骼中心节点在远离世界原点时的碰撞体漂移，也消除 60 Hz 物理根位移混叠抖动；`Skeleton3D.modifier_callback_mode_process` 与 `AnimationTree.callback_mode_process` 必须保持默认 `IDLE (1)`。
+   - 针对 Godot 4.8 直接启动主场景时 `SpringBoneSimulator3D` 永久输出 `0.00°` 的初始化问题，脚本在 `_ready()` 中先设为 `active = false`，再通过 `call_deferred("_activate_simulator")` 于场景树就绪后重新激活并执行 `reset()`。
+   - 为 9 条链分配梯度化物理参数（`extend_end_bone = true`，`end_bone_length = 0.048`，呆毛碰撞半径 `0.010`，其余发束 `0.011`）：
+     - `Ahoge`（呆毛）：刚度 `1.40` / 阻尼 `0.38` / 重力 `0.04`
+     - `Bangs`（刘海）：刚度 `1.20` / 阻尼 `0.48` / 重力 `0.08`
+     - `Front_L` / `Front_R`：刚度 `0.80` / 阻尼 `0.42` / 重力 `0.14`
+     - `Side_L` / `Side_R`：刚度 `0.60` / 阻尼 `0.38` / 重力 `0.16`
+     - `Back_L` / `Back_C` / `Back_R`：刚度 `0.48` / 阻尼 `0.36` / 重力 `0.20`
+   - 挂载 3 个零穿入碰撞体（`min_clearance = +0.0056 m`, `negative_count = 0`）：`HeadCollider`（Sphere，绑定 `Head` 骨 `38`，`radius = 0.076`，偏移 `(0, 0.102, 0.004)`）、`NeckCollider`（Capsule，绑定 `Neck` 骨 `37`，`radius = 0.044`，`height = 0.11`，偏移 `(0, 0.035, 0)`）、`CollarCollider`（Sphere，绑定 `UpperChest` 骨 `17`，`radius = 0.078`，偏移 `(0, 0.076, -0.014)`）；
+   - `spring_bone_simulator_3d.gd` 在 60 Hz `_physics_process` 中合成低频微风/阵风、稳态空气阻力与升力（`air_drag_strength = 0.14`、`run_lift_strength = 0.045`、`fall_lift_strength = 0.16`）、双时间常数带通惯性（`vel_fast_rate = 10.0`、`vel_slow_rate = 3.0`、`inertia_strength = 0.18`、`vertical_inertia_strength = 0.14`）、转身横向甩动（`yaw_inertia_strength = 0.07`）与单调相位步态律动（`stride_sway_strength = 0.24`、`stride_bounce_strength = 0.16`），经 `max_external_force = 1.05` 限幅和 `force_smooth_rate = 14.0` 二次低通后变换至 `Skeleton3D` 局部空间；按链错峰下发 `set_gravity_direction`，并在单帧位移超过 `1.5m` 时自动重置。
+2. **微观发梢层（`hair_strand.gdshader` 顶点着色器）**：
+   - 在 `_cache_hair_materials()` 中锁定底帽（`Scalp` / `BaseCap`）关闭、发片开启 `enable_strand_physics` 与 `use_external_flutter_phase = true`；
+   - 由 CPU 单调积分 `_flutter_phase` 同步至 `hair_flutter_phase`（`shader_flutter_base = 0.0014`、`shader_flutter_speed_base = 1.5`、`hair_wind_bend = 0.015`），彻底消除变速时 `TIME * speed` 导致的相位突变抖动；
+   - 顶点阶段仅对发梢生效（`tip_mask = pow(smoothstep(0.30, 1.0, UV.y), 1.5)`），使用局部坐标 `VERTEX` 构造空间相位，沿 `TANGENT` / `NORMAL` 做柔和微颤与风弯，总偏移硬限幅 `0.026m`。
 
 ### 1.6 构建与验证命令
 

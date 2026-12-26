@@ -10,10 +10,10 @@
 | **Gameplay 玩法与交互** | | |
 | [`gameplay/Decisions.cs`](./gameplay/Decisions.cs) · [`Program.cs`](./gameplay/Program.cs) | 追逐与归位、部分拾取、22 项独立检查（.NET 10） | [敌人导航与交互反馈](../docs/gameplay/README.md) · [English](../docs/gameplay/README_EN.md) |
 | **Shaders 着色器** | | |
-| [`shaders/hair_strand.gdshader`](./shaders/hair_strand.gdshader) | 双波瓣 Kajiya-Kay 各向异性发丝高光、数据图切线扰动、背面散射与顶点微飘动/风弯 | [Aila 写实发丝与物理系统](../docs/aila_hair_system.md) |
-| [`shaders/anime_cel_toon.gdshader`](./shaders/anime_cel_toon.gdshader) | 卡通三阶/平滑过渡阴影、边缘光及多光源亮度余量软限幅（防止过曝） | [Aila 卡通肤色渲染与精修](../docs/aila_toon_and_head_polish.md) |
+| [`shaders/hair_strand.gdshader`](./shaders/hair_strand.gdshader) | 双波瓣 Kajiya-Kay 各向异性发丝高光、数据图切线扰动、背面散射与外部单调相位发梢微颤/风弯（限幅 `0.026 m`） | [Aila 头发物理调优](../docs/aila_hair_physics.md) · [发丝系统](../docs/aila_hair_system.md) |
+| [`shaders/anime_cel_toon.gdshader`](./shaders/anime_cel_toon.gdshader) | 卡通阴影、多光源亮度余量软限幅，以及可选 Face SDF 脸部阴影与法线/ORM/MatCap/卡通高光混合贴图 | [Aila 卡通肤色渲染与精修](../docs/aila_toon_and_head_polish.md) |
 | **Physics & Camera 物理与相机** | | |
-| [`physics_and_camera/spring_bone_simulator_3d.gd`](./physics_and_camera/spring_bone_simulator_3d.gd) | 9 条发束弹簧链、解剖学碰撞体装配、空气阻力/风场及异步重力波动同步着色器参数 | [Aila 写实发丝与物理系统](../docs/aila_hair_system.md) |
+| [`physics_and_camera/spring_bone_simulator_3d.gd`](./physics_and_camera/spring_bone_simulator_3d.gd) | 9 发束链 + 4 配饰链与 6 碰撞体、60 Hz 六分量平滑外力合成、Godot 4.8 直接启动冻结与 Issue #125026 规避、Shader 单调相位及 Face SDF 朝向同步 | [Aila 头发物理调优](../docs/aila_hair_physics.md) · [发丝系统](../docs/aila_hair_system.md) |
 | [`physics_and_camera/ots_camera_excerpt.gd`](./physics_and_camera/ots_camera_excerpt.gd) | 《生化危机》风格越肩视角（OTS）：相机空间横向偏移、防穿墙射线回缩、右键拉近瞄准与左右换肩（核心片段摘录） | [越肩相机控制系统文档](../docs/over_the_shoulder_camera.md) |
 | **Vitals Architecture 维生域纯 C# 架构** | | |
 | [`vitals_architecture/VitalStat.cs`](./vitals_architecture/VitalStat.cs) | 无引擎依赖的通用有界数值槽（钳位、实变计算、事件通知） | [统一生命与体力系统文档](../docs/vitals_system.md) |
