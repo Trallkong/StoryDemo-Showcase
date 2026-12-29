@@ -12,12 +12,13 @@
 
 | Area | Technology & Implementation |
 | :--- | :--- |
-| **Engine & Physics** | Godot 4.8-beta5 (.NET 10 / C# + GDScript), Jolt Physics |
+| **Engine & Physics** | Godot 4.8-stable (.NET 10 / C# + GDScript), Vulkan Forward+, Jolt Physics |
+| **Upscaling & Low Latency** | NVIDIA DLSS Super Resolution / DLAA + Reflex (locally compiled Godot 4.8-compatible build of an open-source GDExtension, camera-cut history resets & F3 live telemetry) |
 | **Character & Hair Rendering** | Custom `GDShader`: Dual-lobe Kajiya-Kay anisotropic hair highlights, soft-clamped multi-light anime cel shading with optional Face SDF & NPR+PBR hybrid maps, inverted-hull outlines |
 | **Hair Physics & Animation** | `SpringBoneSimulator3D` (9 hair chains + 4 accessory chains + 6 anatomical colliders, dual-time-constant band-pass inertia, Godot 4.8 boot & Issue #125026 fixes) + monotonic-phase vertex micro-flutter; procedural 2-bone IK idle & look-around state machine |
 | **Camera System** | Over-The-Shoulder (OTS) extension on `PhantomCamera3D`: camera-space lateral offset, anti-wall-clipping raycast, aim zoom & shoulder swap |
 | **Software Architecture** | Decoupled pure-C# domain models (`VitalsModel` / `Inventory`), event-driven HUDs, and versioned snapshot DTOs |
-| **World & Optimization** | `Terrain3D`, `Sky3D`, `LightmapGI` baked lighting, threaded async chunk streaming, and 32×32 spatial cell pooled trunk colliders |
+| **World & Optimization** | `Terrain3D`, `Sky3D`, `LightmapGI` baked lighting, threaded async chunk streaming, and 32×32 spatial cell pooled trunk colliders; realistic ocean & coast system (CPU/GPU-synced 8-wave Gerstner ocean, concentric Clipmap LOD, multi-probe Archimedes buoyancy, procedural cove & seamless surf audio) |
 | **Offline Pipelines** | Blender Python procedural hair card/atlas & animation pipeline; procedural audio synthesis & loop verification tools |
 
 ---
@@ -54,6 +55,11 @@ flowchart TB
     subgraph Rendering["Rendering & Shaders (GDShader)"]
         S1["hair_strand.gdshader<br/>Dual-lobe Kajiya-Kay + Monotonic Flutter"]
         S2["anime_cel_toon.gdshader<br/>Cel Ramp + Face SDF / NPR+PBR Hybrid"]
+        S3["ocean_water / coastal_seabed.gdshader<br/>8-Wave Gerstner + Refraction/Caustics + Wet Swash"]
+    end
+
+    subgraph Upscaling["Upscaling & Low Latency (Vulkan Forward+)"]
+        U1["godot-latency-upscaling (Godot 4.8 Patch)<br/>DLSS SR / DLAA + Reflex + History Reset"]
     end
 
     subgraph Character["Physics & OTS Camera (GDScript + PhantomCamera3D)"]
@@ -66,14 +72,18 @@ flowchart TB
         D2["Inventory / ItemDefinition<br/>24-Slot Stacking + Unique Rules + Slot Events"]
     end
 
-    subgraph World["World Streaming & Optimization (C#)"]
+    subgraph World["World Streaming & Ocean Physics (C#)"]
         W1["WorldChunkManager<br/>LoadThreadedRequest Preload + Unload"]
         W2["TerrainTreeCollider<br/>32x32 Spatial Query + Bounded Collider Pool"]
+        W3["OceanWaveParams / Clipmap / Buoyancy<br/>CPU-GPU Synced Sampling + Seamless LOD + Buoyancy"]
     end
 
     Character -->|"Wind & Flutter Uniforms"| Rendering
     Domain -.->|"Events & Snapshots"| Character
     World -->|"Local Trunk Colliders"| Character
+    World -->|"Wave Height & Sea State"| S3
+    Rendering -->|"Motion Vectors & Depth"| Upscaling
+    Character -->|"Camera-Cut History Reset"| Upscaling
 ```
 
 ### Key Engineering Highlights
@@ -89,6 +99,10 @@ flowchart TB
    - `samples/vitals_architecture/` has zero scene-tree or gameplay dependencies, featuring extensible `IDamageModifier` pipelines, stamina exhaustion hysteresis, and versioned snapshot DTOs.
 5. **World Streaming & Bounded MultiMesh Collider Pooling**
    - Uses enclosed exploration zones as background preloading windows via `WorldChunkManager` (`ResourceLoader.LoadThreadedRequest`), and supplements `Terrain3D` `MultiMesh` foliage with a distance-sorted `StaticBody3D` pool queried over 32×32 spatial cells (`TerrainTreeCollider`).
+6. **Realistic Ocean Optics, Concentric Clipmap LOD & Multi-Probe Buoyancy**
+   - `OceanWaveParams.cs` and `ocean_water.gdshader` share 8 Gerstner waves with two-step fixed-point inversion on CPU for accurate `BuoyancyBody3D` multi-probe Archimedes lift and mooring tethers. `OceanClipmapMesh.cs` builds zero-crack stitched rings; the shader adds Nyquist wave anti-aliasing, Reverse-Z depth reconstruction and refraction, Voronoi caustics, Beer-Lambert absorption, and dual-layer foam. `OceanAmbientAudio.cs` synthesizes a 16s seamless stereo surf loop.
+7. **Drop-In Godot 4.8 NVIDIA DLSS & Reflex Integration**
+   - Applies a 3-change C++ compatibility patch to upstream `godot-latency-upscaling` (`v1.0.0`) — allowing `4.8`, shifting `RenderSceneDataRD::UBO` `taa_frame_count` offset `2820 → 2836`, and calling `set_access_resolved_depth(true)` — compiled locally and paired with cross-platform singleton-guarded camera-cut resets and F3 `DebugOverlay` telemetry. Verified on RTX 4070 Laptop GPU + Godot 4.8-stable Vulkan Forward+ running `DLSS 310.9.1 through Streamline 2.14.16` (`853×480 → 1280×720`, `ubo_checks: 10 / ubo_mismatches: 0`, `reflex.active: true`).
 
 ---
 
@@ -118,6 +132,8 @@ flowchart TB
 | [Health System Design (`health_system_design.md`)](./docs/health_system_design.md) | Light-survival narrative feedback, damage sources, avatar expression hooks & save boundaries |
 | [Inventory System Design (`inventory_system_design.md`)](./docs/inventory_system_design.md) | 24-slot grid model, stacking/unique rules, input locking & readable document schema |
 | [Footstep System Design (`footstep_system_design.md`)](./docs/footstep_system_design.md) | Animation-event + displacement-fallback dual trigger, 3-tier surface resolution & non-repeating pitch pool |
+| [NVIDIA DLSS & Reflex Integration (`dlss_and_reflex_integration.md`)](./docs/dlss_and_reflex_integration.md) | Drop-in `godot-latency-upscaling` Godot 4.8 patch, local build guide, camera-cut resets & RTX 4070 verification |
+| [Realistic Ocean & Wave Physics (`ocean_system.md`)](./docs/ocean_system.md) | CPU/GPU-synced 8-wave Gerstner ocean, concentric Clipmap LOD, optical water shader, multi-probe buoyancy & seamless surf audio |
 | [World Streaming & Optimization (`world_streaming_and_optimization.md`)](./docs/world_streaming_and_optimization.md) | Occlusion culling, async chunk preloading/unloading, fog distance clipping & pooled MultiMesh tree colliders |
 
 ---
@@ -126,7 +142,9 @@ flowchart TB
 
 See [**`samples/README.md`**](./samples/README.md) for the complete annotated file index:
 
-- **Shaders**: [`hair_strand.gdshader`](./samples/shaders/hair_strand.gdshader) · [`anime_cel_toon.gdshader`](./samples/shaders/anime_cel_toon.gdshader)
+- **Shaders**: [`hair_strand.gdshader`](./samples/shaders/hair_strand.gdshader) · [`anime_cel_toon.gdshader`](./samples/shaders/anime_cel_toon.gdshader) · [`ocean_water.gdshader`](./samples/shaders/ocean_water.gdshader) · [`coastal_seabed.gdshader`](./samples/shaders/coastal_seabed.gdshader)
+- **Rendering & Upscaling (DLSS / Reflex)**: [`godot48_latency_upscaling.patch`](./samples/rendering_and_upscaling/godot48_latency_upscaling.patch) · [`dlss_reflex_integration_excerpt.cs`](./samples/rendering_and_upscaling/dlss_reflex_integration_excerpt.cs) · [`dlss_camera_cut_reset.gd`](./samples/rendering_and_upscaling/dlss_camera_cut_reset.gd)
+- **Ocean & Wave Physics**: [`OceanWaveParams.cs`](./samples/ocean_system/OceanWaveParams.cs) · [`OceanClipmapMesh.cs`](./samples/ocean_system/OceanClipmapMesh.cs) · [`BuoyancyBody3D.cs`](./samples/ocean_system/BuoyancyBody3D.cs) · [`OceanAmbientAudio.cs`](./samples/ocean_system/OceanAmbientAudio.cs)
 - **Physics & Camera**: [`spring_bone_simulator_3d.gd`](./samples/physics_and_camera/spring_bone_simulator_3d.gd) · [`ots_camera_excerpt.gd`](./samples/physics_and_camera/ots_camera_excerpt.gd)
 - **Vitals Pure-C# Architecture**: [`VitalStat.cs`](./samples/vitals_architecture/VitalStat.cs) · [`VitalsModel.cs`](./samples/vitals_architecture/VitalsModel.cs) · [`HealthModel.cs`](./samples/vitals_architecture/HealthModel.cs) · [`StaminaModel.cs`](./samples/vitals_architecture/StaminaModel.cs) · [`IDamageModifier.cs`](./samples/vitals_architecture/IDamageModifier.cs) (plus state, contract & snapshot DTOs)
 - **Inventory Architecture**: [`Inventory.cs`](./samples/inventory_architecture/Inventory.cs) · [`InventorySlot.cs`](./samples/inventory_architecture/InventorySlot.cs) · [`ItemDefinition.cs`](./samples/inventory_architecture/ItemDefinition.cs)

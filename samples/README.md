@@ -12,6 +12,12 @@
 | **Shaders 着色器** | | |
 | [`shaders/hair_strand.gdshader`](./shaders/hair_strand.gdshader) | 双波瓣 Kajiya-Kay 各向异性发丝高光、数据图切线扰动、背面散射与外部单调相位发梢微颤/风弯（限幅 `0.026 m`） | [Aila 头发物理调优](../docs/aila_hair_physics.md) · [发丝系统](../docs/aila_hair_system.md) |
 | [`shaders/anime_cel_toon.gdshader`](./shaders/anime_cel_toon.gdshader) | 卡通阴影、多光源亮度余量软限幅，以及可选 Face SDF 脸部阴影与法线/ORM/MatCap/卡通高光混合贴图 | [Aila 卡通肤色渲染与精修](../docs/aila_toon_and_head_polish.md) |
+| [`shaders/ocean_water.gdshader`](./shaders/ocean_water.gdshader) | 8 波 Gerstner 顶点位移、Nyquist 抗混叠、Reverse-Z 深度重建与折射、Voronoi 焦散、Beer-Lambert 吸收、Fresnel/SSS 与双层泡沫 | [写实海洋地图与海浪物理系统](../docs/ocean_system.md) |
+| [`shaders/coastal_seabed.gdshader`](./shaders/coastal_seabed.gdshader) | 多尺度有机沙粒、海底沙、动态潮湿冲刷带与岬角岩坡材质混合 | [写实海洋地图与海浪物理系统](../docs/ocean_system.md) |
+| **Rendering & Upscaling 超分与低延迟（DLSS / Reflex）** | | |
+| [`rendering_and_upscaling/godot48_latency_upscaling.patch`](./rendering_and_upscaling/godot48_latency_upscaling.patch) | 针对 `godot-latency-upscaling` `v1.0.0` 的 3 处 Godot 4.8 兼容补丁（放行 4.8、UBO `taa_frame_count` 偏移 `2820 → 2836`、`set_access_resolved_depth(true)`） | [NVIDIA DLSS 与 Reflex 集成设计文档](../docs/dlss_and_reflex_integration.md) |
+| [`rendering_and_upscaling/dlss_reflex_integration_excerpt.cs`](./rendering_and_upscaling/dlss_reflex_integration_excerpt.cs) | 跨平台安全调用 `LatencyUpscaling` 单例的 C# 摘录：F3 `DebugOverlay` 状态/分辨率轮询与 `ResetDlssHistory()` | [NVIDIA DLSS 与 Reflex 集成设计文档](../docs/dlss_and_reflex_integration.md) |
+| [`rendering_and_upscaling/dlss_camera_cut_reset.gd`](./rendering_and_upscaling/dlss_camera_cut_reset.gd) | 视角渐变切换、载具镜头交接与过场切镜的 GDScript 历史帧重置模式 | [NVIDIA DLSS 与 Reflex 集成设计文档](../docs/dlss_and_reflex_integration.md) |
 | **Physics & Camera 物理与相机** | | |
 | [`physics_and_camera/spring_bone_simulator_3d.gd`](./physics_and_camera/spring_bone_simulator_3d.gd) | 9 发束链 + 4 配饰链与 6 碰撞体、60 Hz 六分量平滑外力合成、Godot 4.8 直接启动冻结与 Issue #125026 规避、Shader 单调相位及 Face SDF 朝向同步 | [Aila 头发物理调优](../docs/aila_hair_physics.md) · [发丝系统](../docs/aila_hair_system.md) |
 | [`physics_and_camera/ots_camera_excerpt.gd`](./physics_and_camera/ots_camera_excerpt.gd) | 《生化危机》风格越肩视角（OTS）：相机空间横向偏移、防穿墙射线回缩、右键拉近瞄准与左右换肩（核心片段摘录） | [越肩相机控制系统文档](../docs/over_the_shoulder_camera.md) |
@@ -36,3 +42,8 @@
 | **World Streaming & Optimization 世界流式加载与优化** | | |
 | [`world_streaming/WorldChunkManager.cs`](./world_streaming/WorldChunkManager.cs) | 基于 `ResourceLoader.LoadThreadedRequest` 的线性区块异步预加载、挂载缓存与卸载管理器（已脱敏） | [大世界流式加载与性能优化设计](../docs/world_streaming_and_optimization.md) |
 | [`world_streaming/TerrainTreeCollider_Excerpt.cs`](./world_streaming/TerrainTreeCollider_Excerpt.cs) | 针对 `Terrain3D` `MultiMesh` 实例化林木的 32×32 空间分块查询与有界对象池碰撞体管理器（核心片段摘录） | [大世界流式加载与性能优化设计](../docs/world_streaming_and_optimization.md) |
+| **Ocean System 海洋物理与音频系统** | | |
+| [`ocean_system/OceanWaveParams.cs`](./ocean_system/OceanWaveParams.cs) | `OceanSeaState` 4 档海况预设、8 组 `GerstnerWave` 参数及两步不动点迭代 CPU 高度/法线/Jacobian 采样 | [写实海洋地图与海浪物理系统](../docs/ocean_system.md) |
+| [`ocean_system/OceanClipmapMesh.cs`](./ocean_system/OceanClipmapMesh.cs) | 带 1 格无缝过渡带、4 组角扇形与正面绕序自动校验的同心环 Clipmap LOD 海洋网格生成器 | [写实海洋地图与海浪物理系统](../docs/ocean_system.md) |
+| [`ocean_system/BuoyancyBody3D.cs`](./ocean_system/BuoyancyBody3D.cs) | 基于 `RigidBody3D` 的多探针阿基米德浮力、点速度水阻尼、角阻尼与弹性系泊约束 | [写实海洋地图与海浪物理系统](../docs/ocean_system.md) |
+| [`ocean_system/OceanAmbientAudio.cs`](./ocean_system/OceanAmbientAudio.cs) | Paul Kellet 粉红噪声 + 双低通波段 + 2 秒等功率交叉淡化合成的 16 秒立体声无缝循环海浪音效 | [写实海洋地图与海浪物理系统](../docs/ocean_system.md) |

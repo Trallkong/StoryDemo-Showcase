@@ -12,12 +12,13 @@
 
 | 维度 | 选型与核心方案 |
 | :--- | :--- |
-| **引擎与物理** | Godot 4.8-beta5 (.NET 10 / C# + GDScript)，Jolt Physics |
+| **引擎与物理** | Godot 4.8-stable (.NET 10 / C# + GDScript)，Vulkan Forward+，Jolt Physics |
+| **超分与低延迟** | NVIDIA DLSS Super Resolution / DLAA + Reflex（基于开源 GDExtension 的 Godot 4.8 兼容补丁本地编译、相机硬切历史帧重置与 F3 实时状态监测） |
 | **角色与发丝渲染** | 自定义 `GDShader`：双波瓣 Kajiya-Kay 各向异性发丝高光、支持 Face SDF 与可选 NPR+PBR 混合贴图的多光源余量软限幅 Cel 卡通着色、反面外扩描边 |
 | **角色物理与动画** | `SpringBoneSimulator3D`（9 条发束链 + 4 条配饰链 + 6 个解剖学碰撞体，双时间常数带通惯性与 Godot 4.8 启动/Issue #125026 规避）+ 单调相位顶点微飘动双层物理；程序化双骨骼 IK 环顾状态机 |
 | **相机系统** | 基于 `PhantomCamera3D` 扩展《生化危机》风格越肩视角（OTS）：防穿墙射线回缩、右键拉近瞄准与左右换肩 |
 | **软件架构** | 严格解耦的纯 C# 领域层（`VitalsModel` / `Inventory`）、事件驱动 HUD 与跨版本快照边界 |
-| **大世界与环境** | `Terrain3D`、`Sky3D`、`LightmapGI` 烘焙光照、异步线程 Chunk 流式加载与 32×32 空间分块碰撞体对象池 |
+| **大世界与环境** | `Terrain3D`、`Sky3D`、`LightmapGI` 烘焙光照、异步线程 Chunk 流式加载与 32×32 空间分块碰撞体对象池；写实海洋与海岸系统（CPU/GPU 同步 8 波 Gerstner 海浪、同心环 Clipmap LOD、多探针阿基米德浮力、程序化海岸与无缝海浪环境音） |
 | **离线资产管线** | Blender Python 程序化发丝图集与模型修复管线、程序化脚步声与载具音频混合管线 |
 
 ---
@@ -54,6 +55,11 @@ flowchart TB
     subgraph Rendering["渲染与着色层 (GDShader)"]
         S1["hair_strand.gdshader<br/>双波瓣 Kajiya-Kay + 单调相位微颤"]
         S2["anime_cel_toon.gdshader<br/>Cel 色阶 + Face SDF / NPR+PBR 混合"]
+        S3["ocean_water / coastal_seabed.gdshader<br/>8 波 Gerstner + 折射焦散 + 动态潮湿带"]
+    end
+
+    subgraph Upscaling["超分与低延迟层 (Vulkan Forward+)"]
+        U1["godot-latency-upscaling (Godot 4.8 Patch)<br/>DLSS SR / DLAA + Reflex + 历史帧重置"]
     end
 
     subgraph Character["角色物理与越肩相机 (GDScript + PhantomCamera3D)"]
@@ -66,14 +72,18 @@ flowchart TB
         D2["Inventory / ItemDefinition<br/>24 格堆叠合并 + Unique 约束 + 细粒度槽位事件"]
     end
 
-    subgraph World["大世界流式加载与性能工程 (C#)"]
+    subgraph World["大世界流式加载与海洋物理 (C#)"]
         W1["WorldChunkManager<br/>LoadThreadedRequest 异步预加载 + 卸载回收"]
         W2["TerrainTreeCollider<br/>32x32 空间细胞裁剪 + 有界 StaticBody3D 对象池"]
+        W3["OceanWaveParams / Clipmap / Buoyancy<br/>CPU-GPU 同步采样 + 无缝 LOD + 多探针浮力"]
     end
 
     Character -->|"动态风场/飘动参数"| Rendering
     Domain -.->|"事件与快照契约"| Character
     World -->|"近身物理环境"| Character
+    World -->|"波高与海况参数"| S3
+    Rendering -->|"运动矢量与深度缓冲"| Upscaling
+    Character -->|"相机硬切历史重置"| Upscaling
 ```
 
 ### 核心亮点摘要
@@ -89,6 +99,10 @@ flowchart TB
    - `samples/vitals_architecture/` 不依赖 Godot 场景树与业务角色脚本，支持多段无敌帧/减伤修饰器（`IDamageModifier`）、`Exhausted` 滞后恢复锁与跨版本快照 DTO，可直接脱离引擎进行单元测试。
 5. **把 3D 优化做成空间规则的流式加载与池化碰撞体**
    - 利用封闭区域探索期通过 `WorldChunkManager` 异步线程预加载后续区块；在浓雾林区结合短视距裁剪与 `Terrain3D` `MultiMesh` 实例化，并通过 `TerrainTreeCollider` 以固定上限对象池按 32×32 网格动态维护近身树干碰撞体。
+6. **写实海洋光学着色、同心环 Clipmap LOD 与多探针浮力物理**
+   - `OceanWaveParams.cs` 与 `ocean_water.gdshader` 共享 8 波 Gerstner 参数，CPU 端通过两步不动点迭代反求原始基准坐标，驱动 `BuoyancyBody3D` 多探针阿基米德浮力与弹性系泊；`OceanClipmapMesh.cs` 生成零裂缝同心环网格，着色器实现 Nyquist 抗混叠、Reverse-Z 深度重建与折射、Voronoi 焦散、Beer-Lambert 吸收与双层泡沫，`OceanAmbientAudio.cs` 合成 16 秒无缝立体声海浪音效。
+7. **免改引擎的 Godot 4.8 NVIDIA DLSS 与 Reflex 集成**
+   - 对开源 `godot-latency-upscaling`（`v1.0.0`）应用 3 处最小 C++ 补丁（版本校验放行 4.8、`RenderSceneDataRD::UBO` `taa_frame_count` 偏移 `2820 → 2836`、`set_access_resolved_depth(true)`）后本地编译，配合项目侧跨平台安全单例调用（相机硬切重置与 F3 `DebugOverlay` 监测）。在 RTX 4070 Laptop GPU + Godot 4.8-stable Vulkan Forward+ 下实测 `DLSS 310.9.1 through Streamline 2.14.16` 稳定运行（`853×480 → 1280×720`，`ubo_checks: 10 / ubo_mismatches: 0`、`reflex.active: true`）。
 
 ---
 
@@ -118,6 +132,8 @@ flowchart TB
 | [生命系统总体设计文档](./docs/health_system_design.md) | 轻生存叙事反馈设计、敌人攻击/摔落/环境伤害规则、立绘表情联动与存档边界 |
 | [背包与物品系统设计文档](./docs/inventory_system_design.md) | 24 格格子背包数据模型、堆叠/唯一性规则、防误触输入锁与可阅读文档契约 |
 | [角色脚步声系统设计文档](./docs/footstep_system_design.md) | 动画事件优先 + 位移步长兜底的双模式脚步声、三层地面材质解析与随机防重复音高池 |
+| [NVIDIA DLSS 与 Reflex 集成设计文档](./docs/dlss_and_reflex_integration.md) | 免改引擎接入 `godot-latency-upscaling`、Godot 4.8 三处兼容性补丁与本地编译、相机硬切历史重置及 RTX 4070 实机验证 |
+| [写实海洋地图与海浪物理系统设计文档](./docs/ocean_system.md) | CPU/GPU 同步 8 波 Gerstner 海浪、同心环 Clipmap LOD、光学着色、多探针阿基米德浮力与无缝立体声海浪音效 |
 | [大世界流式加载与性能优化架构设计文档](./docs/world_streaming_and_optimization.md) | 遮挡剔除、异步 Chunk 预加载/卸载、浓雾短视距裁剪与 `Terrain3D` 林木碰撞体池化架构 |
 
 ---
@@ -126,7 +142,9 @@ flowchart TB
 
 查看完整目录与说明：[**`samples/README.md`**](./samples/README.md)
 
-- **渲染着色器**：[`hair_strand.gdshader`](./samples/shaders/hair_strand.gdshader) · [`anime_cel_toon.gdshader`](./samples/shaders/anime_cel_toon.gdshader)
+- **渲染着色器**：[`hair_strand.gdshader`](./samples/shaders/hair_strand.gdshader) · [`anime_cel_toon.gdshader`](./samples/shaders/anime_cel_toon.gdshader) · [`ocean_water.gdshader`](./samples/shaders/ocean_water.gdshader) · [`coastal_seabed.gdshader`](./samples/shaders/coastal_seabed.gdshader)
+- **超分与低延迟（DLSS / Reflex）**：[`godot48_latency_upscaling.patch`](./samples/rendering_and_upscaling/godot48_latency_upscaling.patch) · [`dlss_reflex_integration_excerpt.cs`](./samples/rendering_and_upscaling/dlss_reflex_integration_excerpt.cs) · [`dlss_camera_cut_reset.gd`](./samples/rendering_and_upscaling/dlss_camera_cut_reset.gd)
+- **写实海洋与海浪物理**：[`OceanWaveParams.cs`](./samples/ocean_system/OceanWaveParams.cs) · [`OceanClipmapMesh.cs`](./samples/ocean_system/OceanClipmapMesh.cs) · [`BuoyancyBody3D.cs`](./samples/ocean_system/BuoyancyBody3D.cs) · [`OceanAmbientAudio.cs`](./samples/ocean_system/OceanAmbientAudio.cs)
 - **物理与越肩相机**：[`spring_bone_simulator_3d.gd`](./samples/physics_and_camera/spring_bone_simulator_3d.gd) · [`ots_camera_excerpt.gd`](./samples/physics_and_camera/ots_camera_excerpt.gd)
 - **维生系统纯 C# 领域层**：[`VitalStat.cs`](./samples/vitals_architecture/VitalStat.cs) · [`VitalsModel.cs`](./samples/vitals_architecture/VitalsModel.cs) · [`HealthModel.cs`](./samples/vitals_architecture/HealthModel.cs) · [`StaminaModel.cs`](./samples/vitals_architecture/StaminaModel.cs) · [`IDamageModifier.cs`](./samples/vitals_architecture/IDamageModifier.cs)（含全套状态/契约/快照定义）
 - **背包系统领域层**：[`Inventory.cs`](./samples/inventory_architecture/Inventory.cs) · [`InventorySlot.cs`](./samples/inventory_architecture/InventorySlot.cs) · [`ItemDefinition.cs`](./samples/inventory_architecture/ItemDefinition.cs)
